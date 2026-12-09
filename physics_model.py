@@ -42,11 +42,122 @@ def calculate_rolling_resistance(mass,lift):
     return rolling_resistance
 
 def calculate_jet_thrust(max_thrust,rho):
-    effective_thrust = max_thrust * rho / RHO0
+    effective_thrust = max_thrust * rho / RHO0 #assuming that thrust is proportional to rho
+
     return effective_thrust #returns thrust in Newtons
 
 def calculate_propeller_thrust(engine_power, efficiency, max_static_thrust,airspeed, rho):
     effective_power = engine_power * (rho/RHO0)
-    thrust = (efficiency * effective_power) / max(airspeed,1)
-    static_limit = max_static_thrust * (rho/ RHO0)
+    thrust = (efficiency * effective_power) / max(airspeed,1) 
+    #P = Fv, and I've also adjusted for the fact that the propellor doesn't convert
+    #all engine shaft power into propulsive power by implementing efficiency
+    static_limit = max_static_thrust * (rho/ RHO0) #as velocity approaches zero, calculated thrust approaches infinity so we impose a limit
+
     return min(static_limit,thrust)
+
+def calculate_net_force(thrust,drag,rolling_resistace):
+    force = thrust - drag - rolling_resistace
+    return force
+
+def calculate_acceleration(net_force,mass):
+    acceleration = net_force / mass
+    return acceleration
+
+
+##GROUND ROLL SIMULATION
+def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
+    mass = aircraft['mass']
+    wing_area = aircraft['wing_area']
+    flap_data = aircraft['flaps'][flap_setting]
+    cl_max = flap_data['cl_max']
+    cl_ground = flap_data['cl_ground']
+
+    rho = calculate_air_density(altitude,temperature)
+    stall_speed = calculate_stall_speed(
+        mass, wing_area, cl_max, rho
+    )
+
+    vr = calculate_rotation_speed(stall_speed)
+    cd = calculate_drag_coefficient(
+        aircraft['CD'],
+        aircraft['k'],
+        cl_ground,
+        aircraft['cd_gear'],
+        flap_data['cd_flaps'],
+    )
+    wind_speed_in_ms = wind_speed * 0.514444
+    ground_speed = 0
+    airspeed = max(0,wind_speed_in_ms) #whent the plane is stationery
+    distance = 0
+    time = 0
+    dt = 0.1
+
+    #data for animations
+
+    times = [0]
+    distances = [0]
+    airspeeds = [airspeed]
+    ground_speeds = [0]
+
+    max_time = 120
+    reason = None
+    while airspeed < vr:
+        lift = calculate_lift(rho, airspeed, wing_area, cl_ground)
+        drag = calculate_drag(rho,airspeed, wing_area, cd)
+
+        rolling_resistance = calculate_rolling_resistance(mass,lift)
+        if aircraft['engine_type'] == 'propellor':
+            thrust = calculate_propeller_thrust(
+                aircraft[
+                    'engine_power'
+                ], aircraft['propeller_efficiency'],
+                aircraft['max_static_thrust'],
+                airspeed,
+                rho
+            )
+
+        else:
+            thrust = calculate_jet_thrust(
+                max_thrust=aircraft['max_thrust'],
+                rho=rho
+            )
+
+        net_force = calculate_net_force(
+            thrust, drag, rolling_resistance
+        )
+        acceleration = calculate_acceleration(net_force,mass)
+
+
+        if acceleration <= 0:
+            reason = 'Insufficient thrust'
+            break
+        if time >= max_time:
+            reason = 'Time limit exceeded'
+            break
+
+        #kinematic equations
+        distance += ground_speed * dt + 0.5 * acceleration * dt**2 #position-time eqn
+        ground_speed += acceleration * dt #velocity-displacement eqn
+        airspeed = max(0,ground_speed + wind_speed_in_ms)
+        time += dt
+
+        #storing data
+        times.append(time)
+        distances.append(distance)
+        ground_speeds.append(ground_speed)
+        airspeeds.append(airspeed)
+
+    return {
+        'success': reason is None,
+        'reason':reason,
+        'air_density':rho,
+        'stall_speed':stall_speed,
+        'rotation_speed':vr,
+        'final_ground_speed':ground_speed,
+        'distance':distance,
+        'time':time,
+        'times':times,
+        'distances':distances,
+        'airspeeds':airspeeds,
+        'ground_speeds':ground_speed
+    }
