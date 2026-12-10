@@ -63,12 +63,12 @@ aircraft_data = { #figures are approx- from research, estimates, and published s
                     'cl_ground':0.31,
                     'cd0_flaps':0.0,
                 }
-            },
+            ,
             10:{
                 'cl_max':1.66,
                 'cl_ground':0.5,
-                'cd_flaps':0.012
-            }
+                'cd0_flaps':0.012
+            }}
         }
         
     },
