@@ -49,7 +49,7 @@ def calculate_jet_thrust(max_thrust,rho):
 def calculate_propeller_thrust(engine_power, efficiency, max_static_thrust,airspeed, rho):
     effective_power = engine_power * (rho/RHO0)
     thrust = (efficiency * effective_power) / max(airspeed,1) 
-    #P = Fv, and I've also adjusted for the fact that the propellor doesn't convert
+    #P = Fv, and I've also adjusted for the fact that the propeller doesn't convert
     #all engine shaft power into propulsive power by implementing efficiency
     static_limit = max_static_thrust * (rho/ RHO0) #as velocity approaches zero, calculated thrust approaches infinity so we impose a limit
 
@@ -71,6 +71,10 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
     flap_data = aircraft['flaps'][flap_setting]
     cl_max = flap_data['cl_max']
     cl_ground = flap_data['cl_ground']
+    rotating = False
+    rotation_time = 0
+    cl_current = cl_ground
+    rotation_duration = 3
 
     rho = calculate_air_density(altitude,temperature)
     stall_speed = calculate_stall_speed(
@@ -78,13 +82,7 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
     )
 
     vr = calculate_rotation_speed(stall_speed)
-    cd = calculate_drag_coefficient(
-        aircraft['CD'],
-        aircraft['k'],
-        cl_ground,
-        aircraft['cd_gear'],
-        flap_data['cd_flaps'],
-    )
+    
     wind_speed_in_ms = wind_speed * 0.514444
     ground_speed = 0
     airspeed = max(0,wind_speed_in_ms) #whent the plane is stationery
@@ -101,12 +99,29 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
 
     max_time = 120
     reason = None
-    while airspeed < vr:
-        lift = calculate_lift(rho, airspeed, wing_area, cl_ground)
+    cl_rate = (cl_max - cl_ground) /3
+    while True:
+        if not rotating and airspeed >= vr:
+            rotating = True
+
+        if rotating:
+            
+            change_cl = cl_rate * dt
+            cl_current = min(cl_current + change_cl, cl_max)
+        lift = calculate_lift(rho, airspeed, wing_area, cl_current)
+        if lift >= mass * G:
+            break
+        cd = calculate_drag_coefficient(
+                aircraft['cd0'],
+                aircraft['k'],
+                cl_current,
+                aircraft['cd0_gear'],
+                flap_data['cd0_flaps'],
+            )
         drag = calculate_drag(rho,airspeed, wing_area, cd)
 
         rolling_resistance = calculate_rolling_resistance(mass,lift)
-        if aircraft['engine_type'] == 'propellor':
+        if aircraft['engine_type'] == 'propeller':
             thrust = calculate_propeller_thrust(
                 aircraft[
                     'engine_power'
@@ -128,13 +143,10 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
         acceleration = calculate_acceleration(net_force,mass)
 
 
-        if acceleration <= 0:
-            reason = 'Insufficient thrust'
-            break
         if time >= max_time:
             reason = 'Time limit exceeded'
             break
-
+    
         #kinematic equations
         distance += ground_speed * dt + 0.5 * acceleration * dt**2 #position-time eqn
         ground_speed += acceleration * dt #velocity-displacement eqn
@@ -147,6 +159,9 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
         ground_speeds.append(ground_speed)
         airspeeds.append(airspeed)
 
+
+        
+        
     return {
         'success': reason is None,
         'reason':reason,
@@ -159,5 +174,15 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
         'times':times,
         'distances':distances,
         'airspeeds':airspeeds,
-        'ground_speeds':ground_speed
+        'ground_speeds':ground_speeds
     }
+
+def runway_feasibility(result, runway_length):
+    if not result['success']:
+        return None, None
+
+    distance = result['distances'][-1]
+    remaining_length = runway_length - distance
+    if remaining_length >= 0:
+        return True, remaining_length
+    return False, remaining_length
