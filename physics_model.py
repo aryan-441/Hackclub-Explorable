@@ -72,9 +72,9 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
     cl_max = flap_data['cl_max']
     cl_ground = flap_data['cl_ground']
     rotating = False
-    rotation_time = 0
+    
     cl_current = cl_ground
-    rotation_duration = 3
+
 
     rho = calculate_air_density(altitude,temperature)
     stall_speed = calculate_stall_speed(
@@ -146,10 +146,13 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
         if time >= max_time:
             reason = 'Time limit exceeded'
             break
-    
+
+        if ground_speed == 0 and acceleration <= 0:
+            reason = 'Insufficient thrust.'
+            break
         #kinematic equations
         distance += ground_speed * dt + 0.5 * acceleration * dt**2 #position-time eqn
-        ground_speed += acceleration * dt #velocity-displacement eqn
+        ground_speed += acceleration * dt #velocity-time eqn
         airspeed = max(0,ground_speed + wind_speed_in_ms)
         time += dt
 
@@ -186,3 +189,18 @@ def runway_feasibility(result, runway_length):
     if remaining_length >= 0:
         return True, remaining_length
     return False, remaining_length
+
+
+def find_best_flap_setting(aircraft, altitude, temperature, wind_speed):
+    results = {}
+    optimal_flap = None
+    min_distance = math.inf
+    for setting in aircraft['flaps']:
+        setting_result = simulate_takeoff(aircraft, setting, altitude, temperature, wind_speed)
+        results[setting] = setting_result
+
+        if setting_result['success'] and setting_result['distance'] < min_distance:
+            optimal_flap = setting
+            min_distance = setting_result['distance']
+
+    return optimal_flap, results
