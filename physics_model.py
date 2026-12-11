@@ -62,11 +62,17 @@ def calculate_net_force(thrust,drag,rolling_resistace):
 def calculate_acceleration(net_force,mass):
     acceleration = net_force / mass
     return acceleration
-
+def tas_to_ias(tas, rho):
+    return tas * math.sqrt(rho / RHO0) #true to indicated airspeed
+def ias_to_tas(ias, rho):
+    return ias * math.sqrt(RHO0/rho) #indicated airspeed to true airspeed
 
 ##GROUND ROLL SIMULATION
-def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
-    mass = aircraft['mass']
+def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed, mass=None):
+    if mass is None:
+        mass = aircraft['mass']
+    if mass<=0:
+        raise ValueError("Mass must be positive.")
     wing_area = aircraft['wing_area']
     flap_data = aircraft['flaps'][flap_setting]
     cl_max = flap_data['cl_max']
@@ -82,6 +88,8 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
     )
 
     vr = calculate_rotation_speed(stall_speed)
+    vr_ias = tas_to_ias(vr)
+    stall_speed_ias = tas_to_ias(stall_speed)
     
     wind_speed_in_ms = wind_speed * 0.514444
     ground_speed = 0
@@ -96,6 +104,12 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
     distances = [0]
     airspeeds = [airspeed]
     ground_speeds = [0]
+    thrusts = []
+    drags = []
+    lifts = []
+    rolling_resistances = []
+    net_forces = []
+    accelerations = []
 
     max_time = 120
     reason = None
@@ -144,9 +158,11 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed):
 
 
         if time >= max_time:
-            reason = 'Time limit exceeded'
+            if airspeed < vr:
+                reason = "VR couldn't be reached within the simulation time."
+            else:
+                reason = "Sufficient lift couldn't be generated."
             break
-
         if ground_speed == 0 and acceleration <= 0:
             reason = 'Insufficient thrust.'
             break
