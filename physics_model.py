@@ -88,8 +88,8 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed, 
     )
 
     vr = calculate_rotation_speed(stall_speed)
-    vr_ias = tas_to_ias(vr)
-    stall_speed_ias = tas_to_ias(stall_speed)
+    vr_ias = tas_to_ias(vr, rho)
+    stall_speed_ias = tas_to_ias(stall_speed, rho)
     
     wind_speed_in_ms = wind_speed * 0.514444
     ground_speed = 0
@@ -193,7 +193,9 @@ def simulate_takeoff(aircraft, flap_setting, altitude, temperature, wind_speed, 
         'times':times,
         'distances':distances,
         'airspeeds':airspeeds,
-        'ground_speeds':ground_speeds
+        'ground_speeds':ground_speeds,
+        'rotation_speed_ias': vr_ias,
+    'stall_speed_ias': stall_speed_ias,
     }
 
 def runway_feasibility(result, runway_length):
@@ -207,12 +209,12 @@ def runway_feasibility(result, runway_length):
     return False, remaining_length
 
 
-def find_best_flap_setting(aircraft, altitude, temperature, wind_speed):
+def find_best_flap_setting(aircraft, altitude, temperature, wind_speed, mass):
     results = {}
     optimal_flap = None
     min_distance = math.inf
     for setting in aircraft['flaps']:
-        setting_result = simulate_takeoff(aircraft, setting, altitude, temperature, wind_speed)
+        setting_result = simulate_takeoff(aircraft, setting, altitude, temperature, wind_speed, mass)
         results[setting] = setting_result
 
         if setting_result['success'] and setting_result['distance'] < min_distance:
