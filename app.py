@@ -1,7 +1,7 @@
 import streamlit as st
 from aircraft_specs import aircraft_data
-from physics_model import simulate_takeoff, find_best_flap_setting
-
+from physics_model import simulate_takeoff, find_best_flap_setting, runway_feasibility
+import pandas as pd
 st.set_page_config(
     page_title='Aircraft Takeoff Simulator',
     layout='wide'
@@ -48,26 +48,53 @@ if st.button("Simulate Takeoff"):
     else:
         result = simulate_takeoff(aircraft, flap_setting_box, elevation_m, temperature, wind_speed_box, mass_box)
 
-    if result is not None:
-        if result['success']:
-            st.success("Liftoff achieved!")
+        if result is not None:
+            if result['success']:
+                feasible, remaining_length = runway_feasibility(result, rwy_length_m)
 
-            col1, col2, col3, col4 = st.columns(4)
+                if feasible:
+                    st.success(f"Takeoff successful! The aircraft rotated with {(lambda m: m / 0.3048)(remaining_length):.2f} ft of the runway left.")
+                else:
+                    st.error(f"Runway too short! {(lambda m: m / 0.3048)(abs(remaining_length)):.2f} ft more of runway is required.")
 
-            col1.metric("Rotation Speed (VR)", 
-                        f"{(lambda ms:ms/0.514444)(result['rotation_speed_ias']):.2f} kt")
+                col1, col2, col3, col4 = st.columns(4)
 
-            col2.metric("Ground Roll", 
-                        f"{(lambda m:m / 0.3048)(result['distance']):.2f}ft")
+                col1.metric("Rotation Speed (VR)",
+                            f"{(lambda ms: ms / 0.514444)(result['rotation_speed_ias']):.2f} kt")
 
-            col3.metric("Takeoff Time", 
-                        f"{result['time']:.2f} s")
+                col2.metric("Ground Roll",
+                            f"{(lambda m: m / 0.3048)(result['distance']):.2f} ft")
 
-            col4.metric("Air Density", 
-                        f"{result['air_density']:.3f} kg/m³")
+                col3.metric("Takeoff Time",
+                            f"{result['time']:.2f} s")
 
-        else:
-            st.error(result['reason'])
+                col4.metric("Air Density",
+                            f"{result['air_density']:.3f} kg/m³")
+
+                utilisation = result['distance'] / rwy_length_m
+                st.progress(min(utilisation, 1.0), text=f'Runway Utilisation: {utilisation * 100:.2f}%')
+                # shows a progress bar
+                data = pd.DataFrame({
+                    'Time (s)': result['times'],
+                    'Airspeed (kt)': [speed / 0.514444 for speed in result['airspeeds']],
+                    'Ground Speed (kt)' : [speed / 0.514444 for speed in result['ground_speed']],
+                    'Distance (ft)': [distance / 0.3048 for distance in result['distances']],
+                    
+                })
+                st.dataframe(data)
+                st.subheader("Speed vs Time")
+                st.line_chart(data,x='Time (s)', y=['Airspeed (kt)', 'Ground Speed (kt)'])
+
+
+                st.subheader("Distance vs Time")
+
+                st.line_chart(
+                    data,
+                    x='Time (s)',
+                    y='Distance (ft)'
+)
+            else:
+                st.error(result['reason'])
         
 
     
