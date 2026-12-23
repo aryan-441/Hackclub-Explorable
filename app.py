@@ -117,6 +117,8 @@ class SimulatorHandler(SimpleHTTPRequestHandler):
             return str(ROOT / 'web' / 'index.html')
         if path in ('/physics', '/physics/'):
             return str(ROOT / 'web' / 'physics.html')
+        if path in ('/credits', '/credits/'):
+            return str(ROOT / 'web' / 'credits.html')
         if path in ('/web/index.html', '/web/simulator.js', '/web/styles.css'):
             return str(ROOT / path.lstrip('/'))
         if path.startswith(('/assets/Scenery/', '/assets/aircraft/')) and path.endswith('.png'):

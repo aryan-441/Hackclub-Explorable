@@ -321,6 +321,14 @@ th { position: sticky; top: 0; background: var(--paper); }
 .physics-article blockquote + .physics-source { margin-top: 3px; }
 .physics-article .lesson-link { display: inline-block; margin-top: 12px; }
 
+.site-footer { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 11px; }
+.credits { max-width: 700px; border-top: 1px solid #9cb0a6; padding-top: 16px; }
+.credits p + p { margin-top: 6px; }
+.credits section { margin-top: 20px; }
+.credits ol { padding-left: 1.6rem; margin: 10px 0 0; }
+.credits li + li { margin-top: 5px; }
+.credits li a { color: var(--green); text-underline-offset: .16em; }
+
 @media (min-width: 1150px) {
   h1 { max-width: none; }
 }
