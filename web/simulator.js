@@ -25,6 +25,44 @@ const wheelY = 472;
 const liftoffCue = 3.6;
 const feetPerSecondPerKnot = 0.514444 / 0.3048;
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+const lessonSteps = [
+  {
+    title: 'When do the wheels leave the runway?',
+    instructions: [
+      'Run the C172 with no wind. For the first replay, keep your eyes on the wheels. Which set comes up first?',
+      'Drag the replay slider back until the phase reads Rotation. Look at the main wheels, under the cabin. Move the slider forward a little at a time until the phase reads Liftoff.',
+      'Check the distance at liftoff and how much runway is left. We’ll use the same aircraft and runway in the next run.',
+    ],
+    label: 'Calm wind',
+    runway: 4488,
+    wind: 0,
+  },
+  {
+    title: 'What changes with a tailwind?',
+    instructions: [
+      'Before you run it, pick one: will the C172 lift off earlier, later, or run out of runway? A 70 kt tailwind is deliberately extreme so the difference is easy to spot.',
+      'Watch True airspeed and Ground speed as the C172 moves. At the end, subtract the smaller number from the larger one. How close is that to the wind setting?',
+      'Go back to the lesson and compare this run with the first. Which run has the higher ground speed at the end? Which one actually lifts off?',
+    ],
+    label: '70 kt tailwind',
+    runway: 4488,
+    wind: -70,
+  },
+  {
+    title: 'How much runway is enough?',
+    instructions: [
+      'Go back to calm wind, but leave the C172 only 850 ft. Look at where it lifted off in the first run and guess what will happen here.',
+      'Run it and check the last frame. Did the nose come up before the aircraft reached the runway limit? Look for the shortfall just below the replay slider.',
+      'In the sandbox, add that shortfall to the runway length and round up. Leave the other settings alone and try again. How much runway is left this time?',
+    ],
+    label: 'Short runway',
+    runway: 850,
+    wind: 0,
+  },
+];
+const lessonRuns = new Map();
+let lessonStep = 0;
+let nextLessonRun;
 let options = [];
 let result;
 let request;
@@ -173,12 +211,50 @@ function clearRun() {
   timeline.removeAttribute('aria-valuetext');
   $('#clock').textContent = '0.0 s';
   $('#runway-fill').style.width = '0%';
-  for (const id of ['rotation-mark', 'metrics', 'run-summary', 'charts', 'data', 'form-error']) {
+  for (const id of ['rotation-mark', 'metrics', 'run-summary', 'charts', 'data', 'form-error', 'lesson-return']) {
     $('#' + id).hidden = true;
   }
   $('#outcome').textContent = 'Run a simulation to see results.';
   delete $('#outcome').dataset.state;
   submit.disabled = !options.length;
+}
+
+function displayLesson(focusHeading = false) {
+  const step = lessonSteps[lessonStep];
+  $('#lesson-counter').textContent = 'Step ' + (lessonStep + 1) + ' of ' + lessonSteps.length;
+  $('#lesson-step').textContent = step.title;
+  $('#lesson-instructions').replaceChildren(...step.instructions.map((instruction) => {
+    const item = document.createElement('li');
+    item.textContent = instruction;
+    return item;
+  }));
+  const wind = step.wind ? Math.abs(step.wind) + ' kt tailwind' : 'Calm wind';
+  $('#lesson-setup').textContent = 'C172 Skyhawk · ' + format(step.runway) + ' ft runway · ' + wind;
+  $('#lesson-back').disabled = lessonStep === 0;
+  $('#lesson-next').disabled = lessonStep === lessonSteps.length - 1;
+  $('#lesson-run').disabled = !options.length;
+  if (focusHeading) $('#lesson-step').focus();
+}
+
+function saveLessonRun(index, flight) {
+  if (index === undefined || !flight.samples) return;
+  lessonRuns.set(index, flight);
+  const runs = [];
+  lessonSteps.forEach(({ label }, index) => {
+    const run = lessonRuns.get(index);
+    if (!run) return;
+    const [, distance, airspeed, groundSpeed] = run.samples.at(-1);
+    const runSummary = document.createElement('div');
+    const title = runSummary.appendChild(document.createElement('dt'));
+    title.textContent = label;
+    const summary = runSummary.appendChild(document.createElement('dd'));
+    summary.textContent = (run.liftoff ? 'Liftoff' : 'No liftoff') +
+      ' at ' + format(distance) + ' ft · ' + format(airspeed) + ' kt true airspeed · ' +
+      format(groundSpeed) + ' kt ground speed';
+    runs.push(runSummary);
+  });
+  $('#lesson-runs').replaceChildren(...runs);
+  $('#lesson-comparison').hidden = false;
 }
 
 function selectAircraft() {
@@ -354,7 +430,10 @@ settings.addEventListener('input', (event) => {
 
 settings.addEventListener('submit', async (event) => {
   event.preventDefault();
+  const guidedRun = nextLessonRun;
+  nextLessonRun = undefined;
   clearRun();
+  $('#lesson-return').hidden = guidedRun === undefined;
   const inputs = Object.fromEntries(new FormData(settings));
   for (const name of ['mass', 'runway', 'elevation', 'temperature', 'wind']) inputs[name] = Number(inputs[name]);
 
@@ -374,6 +453,7 @@ settings.addEventListener('submit', async (event) => {
     if (!response.ok) throw new Error(payload.error);
     result = payload;
     showResult();
+    saveLessonRun(guidedRun, payload);
   } catch (error) {
     if (request !== controller) return;
     setPhase('Ready');
@@ -385,6 +465,27 @@ settings.addEventListener('submit', async (event) => {
       submit.disabled = false;
     }
   }
+});
+
+$('#lesson-back').addEventListener('click', () => {
+  lessonStep--;
+  displayLesson(true);
+});
+$('#lesson-next').addEventListener('click', () => {
+  lessonStep++;
+  displayLesson(true);
+});
+$('#lesson-run').addEventListener('click', () => {
+  const { runway, wind } = lessonSteps[lessonStep];
+  aircraft.value = 'C172 Skyhawk';
+  selectAircraft();
+  settings.elements.runway.value = runway;
+  settings.elements.wind.value = wind;
+  settings.elements.elevation.value = 0;
+  settings.elements.temperature.value = 15;
+  nextLessonRun = lessonStep;
+  $('#sandbox').focus();
+  settings.requestSubmit();
 });
 
 playButton.addEventListener('click', () => {
@@ -411,9 +512,11 @@ async function initialise() {
     aircraft.replaceChildren(...options.map(({ name }) => new Option(name)));
     selectAircraft();
     clearRun();
+    displayLesson();
   } catch {
     $('#form-error').textContent = 'Could not load aircraft. Reload the page to try again.';
     $('#form-error').hidden = false;
   }
 }
+displayLesson();
 initialise();

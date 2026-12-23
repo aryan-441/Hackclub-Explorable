@@ -37,6 +37,63 @@ h1 {
 .intro p { margin-top: 16px; color: var(--muted); font-size: clamp(1rem, 2vw, 1.18rem); }
 h2 { font-size: 1.2rem; line-height: 1.25; font-weight: 700; letter-spacing: -.025em; }
 
+.lesson {
+  margin-bottom: 24px;
+  border-block: 1px solid #9cb0a6;
+  background: #edf2eb;
+}
+.lesson-header, .lesson-body, .lesson-physics, .lesson-comparison { padding-inline: 18px; }
+.lesson-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 15px;
+  padding-block: 11px;
+  border-bottom: 1px solid var(--line);
+}
+.lesson-link { color: var(--green); font-size: .86rem; font-weight: 650; text-underline-offset: .19em; }
+.lesson-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 24px;
+  align-items: start;
+  padding-block: 12px;
+}
+.lesson h3 { margin: 0 0 3px; font-size: 1.09rem; line-height: 1.3; }
+.lesson-counter, .lesson-setup { color: var(--muted); font: .73rem/1.5 var(--mono); }
+.lesson-counter { margin-bottom: 4px; }
+.lesson-setup { margin-top: 6px; }
+.lesson-instructions {
+  max-width: 66ch;
+  margin: 10px 0 0;
+  padding-left: 1.35rem;
+  font-size: .91rem;
+}
+.lesson-instructions li + li { margin-top: 5px; }
+.lesson-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.lesson-actions button {
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #9cb0a6;
+  color: var(--ink);
+  background: var(--white);
+  font-size: .85rem;
+  font-weight: 650;
+}
+.lesson-actions button:disabled { opacity: .65; }
+#lesson-run { border-color: var(--green); background: var(--green); color: var(--white); }
+#lesson-run span { padding-left: 5px; }
+.lesson-physics {
+  padding-block: 9px;
+  border-top: 1px solid var(--line);
+}
+.lesson-comparison { padding-bottom: 12px; }
+.lesson-comparison h3 { font-size: .89rem; margin-bottom: 5px; }
+.lesson-comparison dl { display: flex; gap: 8px 24px; flex-wrap: wrap; font-size: .82rem; }
+.lesson-comparison dt { font-weight: 650; }
+.lesson-comparison dd { color: var(--muted); }
+
 .simulator {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(290px, 325px);
@@ -141,8 +198,17 @@ h2 { font-size: 1.2rem; line-height: 1.25; font-weight: 700; letter-spacing: -.0
 }
 .runway-outcome[data-state="success"] { color: var(--fresh); font-weight: 650; }
 .runway-outcome[data-state="warning"] { color: #ffe0a3; font-weight: 650; }
+.lesson-return {
+  display: block;
+  padding: 0 15px 9px;
+  color: var(--fresh);
+  font-size: .85rem;
+  text-underline-offset: .18em;
+}
 
 .settings { padding: 19px 18px 18px; background: var(--white); border: 1px solid var(--line); }
+.sandbox-welcome { padding-bottom: 12px; margin-bottom: 15px; border-bottom: 1px solid var(--line); }
+.sandbox-welcome p:last-child { margin-top: 2px; color: var(--muted); font-size: .88rem; }
 .settings h2 { margin-bottom: 19px; }
 .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 13px 12px; }
 .fields .wide { grid-column: 1 / -1; }
@@ -220,17 +286,59 @@ table { width: 100%; border-collapse: collapse; text-align: right; font: .8rem v
 th, td { border-bottom: 1px solid var(--line); padding: 6px 10px; }
 th { position: sticky; top: 0; background: var(--paper); }
 
+.physics-page { max-width: 1150px; }
+.physics-intro > .lesson-link { display: inline-block; margin-bottom: 16px; }
+.physics-intro h1 { max-width: none; }
+.physics-intro .physics-source { max-width: 68ch; font-size: .9rem; margin-top: 8px; }
+.physics-layout {
+  display: grid;
+  grid-template-columns: minmax(170px, 235px) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 60px);
+  border-top: 1px solid #9cb0a6;
+}
+.physics-nav { align-self: start; position: sticky; top: 18px; padding-block: 20px; }
+.physics-nav h2 { font-size: .95rem; }
+.physics-nav ol { margin: 10px 0 0; padding-left: 1.5rem; color: var(--muted); font-size: .9rem; }
+.physics-nav li + li { margin-top: 8px; }
+.physics-nav a, .physics-source a { color: var(--green); text-underline-offset: .16em; }
+.physics-article { max-width: 740px; min-width: 0; }
+.physics-article section { padding-block: 20px 23px; scroll-margin-top: 12px; }
+.physics-article section + section { border-top: 1px solid var(--line); }
+.physics-article h2 { font-size: clamp(1.3rem, 3vw, 1.65rem); }
+.physics-article p { margin-top: 10px; }
+.physics-article .physics-equation {
+  border-left: 3px solid var(--green);
+  padding: 8px 12px;
+  background: #edf2eb;
+  font: .9rem/1.75 var(--mono);
+  overflow-wrap: break-word;
+}
+.physics-terms { margin-top: 12px; }
+.physics-terms > div { display: grid; grid-template-columns: 42px 1fr; gap: 6px; padding-block: 4px; }
+.physics-terms dt { font-family: var(--mono); font-weight: 650; }
+.physics-article blockquote { margin: 11px 0 0; padding-left: 12px; border-left: 2px solid #9cb0a6; }
+.physics-source { color: var(--muted); font-size: .86rem; }
+.physics-article blockquote + .physics-source { margin-top: 3px; }
+.physics-article .lesson-link { display: inline-block; margin-top: 12px; }
+
 @media (min-width: 1150px) {
   h1 { max-width: none; }
 }
 @media (max-width: 850px) {
   .page { padding: 34px 24px 48px; }
   .simulator { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .lesson-body { grid-template-columns: 1fr; }
+}
+@media (max-width: 680px) {
+  .physics-layout { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .physics-nav { position: static; border-bottom: 1px solid var(--line); }
 }
 @media (max-width: 520px) {
   .page { padding: 25px 15px 42px; }
   .intro { margin-bottom: 22px; }
   .intro p { margin-top: 11px; }
+  .lesson-header, .lesson-body, .lesson-physics, .lesson-comparison { padding-inline: 11px; }
+  .lesson-actions button { min-height: 44px; }
   .scene-header { min-height: 52px; padding: 6px 9px 6px 11px; }
   .scene-header h2 { font-size: 1rem; }
   .theme-switch button { min-height: 40px; }

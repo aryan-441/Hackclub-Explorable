@@ -17,7 +17,34 @@
       <p>Explore the physics behind aircraft takeoff and rotation speed.</p>
     </header>
 
-    <div class="simulator">
+    <section class="lesson" id="guided-lesson" aria-labelledby="lesson-heading" tabindex="-1">
+      <div class="lesson-header">
+        <h2 id="lesson-heading">Guided lesson</h2>
+        <a class="lesson-link" href="#sandbox">Skip to sandbox <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="lesson-body">
+        <div>
+          <p class="lesson-counter" id="lesson-counter">Step 1 of 3</p>
+          <h3 id="lesson-step" tabindex="-1">Watch the takeoff</h3>
+          <p class="lesson-setup" id="lesson-setup">C172 Skyhawk · 4,488 ft runway · Calm wind</p>
+          <ol class="lesson-instructions" id="lesson-instructions"></ol>
+        </div>
+        <div class="lesson-actions" aria-label="Lesson controls">
+          <button type="button" id="lesson-run" disabled>Run this setup <span aria-hidden="true">↓</span></button>
+          <button type="button" id="lesson-back" disabled>Back</button>
+          <button type="button" id="lesson-next">Next step</button>
+        </div>
+      </div>
+      <div class="lesson-comparison" id="lesson-comparison" hidden>
+        <h3>Compare your runs</h3>
+        <dl id="lesson-runs"></dl>
+      </div>
+      <div class="lesson-physics">
+        <a class="lesson-link" href="/physics">Show the physics <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <div class="simulator" id="sandbox" tabindex="-1">
       <section class="visualisation" aria-labelledby="runway-heading">
         <div class="scene-header">
           <h2 id="runway-heading">Runway view</h2>
@@ -52,9 +79,14 @@
           <span id="clock">0.0 s</span>
         </div>
         <p id="outcome" class="runway-outcome" role="status">Run a simulation to see results.</p>
+        <a class="lesson-return" id="lesson-return" href="#guided-lesson" hidden>Back to the lesson <span aria-hidden="true">↑</span></a>
       </section>
 
       <form id="settings" class="settings" aria-labelledby="settings-heading">
+        <div class="sandbox-welcome">
+          <p><strong>Welcome to the sandbox!</strong></p>
+          <p>Feel free to experiment with different setups.</p>
+        </div>
         <h2 id="settings-heading">Takeoff settings</h2>
         <div class="fields">
           <label class="wide">Aircraft
