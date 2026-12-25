@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172f35">
+  <title>Aircraft Takeoff Simulator</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/web/styles.css?v=5">
+  <script src="/web/simulator.js?v=2" defer></script>
+</head>
+<body>
+  <div class="top-rule"></div>
+  <main class="page">
+    <header class="intro">
+      <h1>Aircraft Takeoff Simulator</h1>
+      <p>Explore the physics behind aircraft takeoff and rotation speed.</p>
+    </header>
+
+    <section class="lesson" id="guided-lesson" aria-labelledby="lesson-heading" tabindex="-1">
+      <div class="lesson-header">
+        <h2 id="lesson-heading">Guided lesson</h2>
+        <a class="lesson-link" href="#sandbox">Skip to sandbox <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="lesson-body">
+        <div>
+          <p class="lesson-counter" id="lesson-counter">Step 1 of 3</p>
+          <h3 id="lesson-step" tabindex="-1">Watch the takeoff</h3>
+          <p class="lesson-setup" id="lesson-setup">C172 Skyhawk, 4,488 ft runway, Calm wind</p>
+          <ol class="lesson-instructions" id="lesson-instructions"></ol>
+        </div>
+        <div class="lesson-actions" aria-label="Lesson controls">
+          <button type="button" id="lesson-run" disabled>Run this setup <span aria-hidden="true">↓</span></button>
+          <button type="button" id="lesson-back" disabled>Back</button>
+          <button type="button" id="lesson-next">Next step</button>
+        </div>
+      </div>
+      <div class="lesson-comparison" id="lesson-comparison" hidden>
+        <h3>Compare your runs</h3>
+        <dl id="lesson-runs"></dl>
+      </div>
+      <div class="lesson-physics">
+        <a class="lesson-link" href="/physics">Show the physics <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+
+    <div class="simulator" id="sandbox" tabindex="-1">
+      <section class="visualisation" aria-labelledby="runway-heading">
+        <div class="scene-header">
+          <h2 id="runway-heading">Runway view</h2>
+          <div class="theme-switch" role="group" aria-label="Scenery">
+            <button type="button" data-theme="day" aria-pressed="true">Day</button>
+            <button type="button" data-theme="night" aria-pressed="false">Night</button>
+          </div>
+        </div>
+        <div class="scene">
+          <img id="scenery" src="/assets/Scenery/airport_day.png" width="1280" height="540" alt="Daytime airport with an air traffic control tower">
+          <canvas id="plane" width="1280" height="540" aria-hidden="true"></canvas>
+          <span class="runway-limit" aria-hidden="true"></span>
+        </div>
+        <div class="runway-scale">
+          <div class="scale-track" aria-hidden="true">
+            <div id="runway-fill"></div>
+            <div id="rotation-mark" hidden></div>
+          </div>
+          <span>0 ft</span>
+          <span id="replay-wind">Calm wind</span>
+          <span id="limit-label">Runway limit: 4,500 ft</span>
+        </div>
+        <div class="telemetry">
+          <div><span>Phase</span><strong id="phase" aria-live="polite">Ready</strong></div>
+          <div><span>True airspeed</span><strong id="airspeed">0 <small>kt</small></strong></div>
+          <div><span>Ground speed</span><strong id="groundspeed">0 <small>kt</small></strong></div>
+          <div><span>Distance</span><strong id="distance">0 <small>ft</small></strong></div>
+        </div>
+        <div class="playback">
+          <button id="play" type="button" disabled>Play</button>
+          <input id="timeline" type="range" aria-label="Replay time" min="0" max="1000" step="1" value="0" disabled>
+          <span id="clock">0.0 s</span>
+        </div>
+        <p id="outcome" class="runway-outcome" role="status">Run a simulation to see results.</p>
+        <a class="lesson-return" id="lesson-return" href="#guided-lesson" hidden>Back to the lesson <span aria-hidden="true">↑</span></a>
+      </section>
+
+      <form id="settings" class="settings" aria-labelledby="settings-heading">
+        <div class="sandbox-welcome">
+          <p><strong>Welcome to the sandbox!</strong></p>
+          <p>Feel free to experiment with different setups.</p>
+        </div>
+        <h2 id="settings-heading">Takeoff settings</h2>
+        <div class="fields">
+          <label class="wide">Aircraft
+            <select id="aircraft" name="aircraft" required><option value="">Loading…</option></select>
+          </label>
+          <label>Flap setting
+            <select id="flap" name="flap"><option>Automatic</option></select>
+          </label>
+          <label>Aircraft mass
+            <span class="input-unit"><input name="mass" type="number" step="any" value="70000" required><span>kg</span></span>
+          </label>
+          <label>Runway length
+            <span class="input-unit"><input name="runway" type="number" min="500" max="15000" step="any" value="4500" required><span>ft</span></span>
+          </label>
+          <label>Runway elevation
+            <span class="input-unit"><input name="elevation" type="number" min="0" max="15000" step="any" value="0" required><span>ft</span></span>
+          </label>
+          <label>Temperature
+            <span class="input-unit"><input name="temperature" type="number" min="-40" max="55" step="any" value="15" required><span>°C</span></span>
+          </label>
+          <label>Wind speed
+            <span class="input-unit"><input name="wind" type="number" min="-70" max="70" step="any" value="0" required aria-describedby="wind-note"><span>kt</span></span>
+          </label>
+        </div>
+        <p id="wind-note">Negative for tailwind and positive for headwind.</p>
+        <button class="simulate" type="submit" disabled>Simulate takeoff <span aria-hidden="true">→</span></button>
+        <p id="form-error" role="alert" hidden></p>
+      </form>
+    </div>
+
+    <section class="results" aria-labelledby="results-heading">
+      <h2 id="results-heading">Takeoff results</h2>
+      <dl class="metrics" id="metrics" hidden>
+        <div><dt>Rotation speed (V<sub>R</sub>)</dt><dd id="rotation-speed"></dd></div>
+        <div><dt>Required ground roll</dt><dd id="ground-roll"></dd></div>
+        <div><dt>Modelled takeoff time</dt><dd id="takeoff-time"></dd></div>
+        <div><dt>Air density</dt><dd id="air-density"></dd></div>
+      </dl>
+      <div class="run-summary" id="run-summary" hidden>
+        <span id="selected-flap"></span>
+        <span id="utilisation"></span>
+      </div>
+      <div class="charts" id="charts" hidden>
+        <figure>
+          <figcaption>Speed vs time</figcaption>
+          <canvas id="speed-chart" aria-label="Airspeed and ground speed against time" role="img"></canvas>
+          <div class="legend"><span class="air-key">Airspeed</span><span class="ground-key">Ground speed</span></div>
+        </figure>
+        <figure>
+          <figcaption>Distance vs time</figcaption>
+          <canvas id="distance-chart" aria-label="Distance and runway limit against time" role="img"></canvas>
+          <div class="legend"><span class="air-key">Distance</span><span class="limit-key">Runway limit</span></div>
+        </figure>
+      </div>
+      <details id="data" hidden>
+        <summary>Simulation data</summary>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Simulation data table">
+          <table>
+            <thead><tr><th>Time (s)</th><th>Airspeed (kt)</th><th>Ground speed (kt)</th><th>Distance (ft)</th></tr></thead>
+            <tbody id="samples"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+    <footer class="site-footer">
+      <a class="lesson-link" href="/credits">Credits</a>
+      <span>By Aryan Arora</span>
+    </footer>
+  </main>
+</body>
+</html>

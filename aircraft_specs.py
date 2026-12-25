@@ -19,6 +19,28 @@ aircraft_data = { #figures are approx- from research, estimates, and published s
             
         },
     
+        'B737-800':{
+            'mass':79015,
+            'wing_area':124.6,
+            'engine_type':'turbofan',
+            'max_thrust':242880,
+            'cd0':0.019,
+            'k':0.042,
+            'cd0_gear':0.017,
+            'flaps':{
+                5:{
+                    'cl_max':2.0,
+                    'cl_ground':0.55,
+                    'cd0_flaps':0.00008
+                },
+                15:{
+                    'cl_max':2.2,
+                    'cl_ground':0.7,
+                    'cd0_flaps':0.00066
+                }
+            }
+        },
+
         'B777-300ER':{
             'mass':250000,
             'wing_area': 436.8,
