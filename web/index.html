@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#172f35">
   <title>Aircraft Takeoff Simulator</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/web/styles.css">
-  <script src="/web/simulator.js" defer></script>
+  <link rel="stylesheet" href="/web/styles.css?v=5">
+  <script src="/web/simulator.js?v=2" defer></script>
 </head>
 <body>
   <div class="top-rule"></div>
@@ -26,7 +26,7 @@
         <div>
           <p class="lesson-counter" id="lesson-counter">Step 1 of 3</p>
           <h3 id="lesson-step" tabindex="-1">Watch the takeoff</h3>
-          <p class="lesson-setup" id="lesson-setup">C172 Skyhawk · 4,488 ft runway · Calm wind</p>
+          <p class="lesson-setup" id="lesson-setup">C172 Skyhawk, 4,488 ft runway, Calm wind</p>
           <ol class="lesson-instructions" id="lesson-instructions"></ol>
         </div>
         <div class="lesson-actions" aria-label="Lesson controls">
@@ -65,7 +65,7 @@
           </div>
           <span>0 ft</span>
           <span id="replay-wind">Calm wind</span>
-          <span id="limit-label">Runway limit · 4,500 ft</span>
+          <span id="limit-label">Runway limit: 4,500 ft</span>
         </div>
         <div class="telemetry">
           <div><span>Phase</span><strong id="phase" aria-live="polite">Ready</strong></div>
@@ -96,7 +96,7 @@
             <select id="flap" name="flap"><option>Automatic</option></select>
           </label>
           <label>Aircraft mass
-            <span class="input-unit"><input name="mass" type="number" min="1" step="any" value="70000" required><span>kg</span></span>
+            <span class="input-unit"><input name="mass" type="number" step="any" value="70000" required><span>kg</span></span>
           </label>
           <label>Runway length
             <span class="input-unit"><input name="runway" type="number" min="500" max="15000" step="any" value="4500" required><span>ft</span></span>
@@ -153,6 +153,7 @@
     </section>
     <footer class="site-footer">
       <a class="lesson-link" href="/credits">Credits</a>
+      <span>By Aryan Arora</span>
     </footer>
   </main>
 </body>

@@ -29,9 +29,10 @@ const lessonSteps = [
   {
     title: 'When do the wheels leave the runway?',
     instructions: [
-      'Run the C172 with no wind. For the first replay, keep your eyes on the wheels. Which set comes up first?',
-      'Drag the replay slider back until the phase reads Rotation. Look at the main wheels, under the cabin. Move the slider forward a little at a time until the phase reads Liftoff.',
-      'Check the distance at liftoff and how much runway is left. We’ll use the same aircraft and runway in the next run.',
+      'Run this setup (C172 with no wind), and keep your eyes on the landing gear.',
+      'Drag the replay slider back till the phase says Rotation. Move the slider a little forward till the phase reads Liftoff.',
+      'Understand the difference in distances between rotation and liftoff.',
+      "Check the distance at liftoff and how much runway is left. Keep this in mind; it'll be important for the next step.",
     ],
     label: 'Calm wind',
     runway: 4488,
@@ -52,8 +53,7 @@ const lessonSteps = [
     title: 'How much runway is enough?',
     instructions: [
       'Go back to calm wind, but leave the C172 only 850 ft. Look at where it lifted off in the first run and guess what will happen here.',
-      'Run it and check the last frame. Did the nose come up before the aircraft reached the runway limit? Look for the shortfall just below the replay slider.',
-      'In the sandbox, add that shortfall to the runway length and round up. Leave the other settings alone and try again. How much runway is left this time?',
+      'Run it and check the last frame. Did the nose come up before the aircraft reached the runway limit?',
     ],
     label: 'Short runway',
     runway: 850,
@@ -187,7 +187,7 @@ function play() {
 function updateRunwayLabels() {
   const runway = settings.elements.runway;
   $('#limit-label').textContent = runway.validity.valid
-    ? 'Runway limit · ' + format(runway.valueAsNumber) + ' ft'
+    ? 'Runway limit: ' + format(runway.valueAsNumber) + ' ft'
     : 'Runway limit';
   const wind = settings.elements.wind;
   const speed = wind.valueAsNumber;
@@ -229,7 +229,7 @@ function displayLesson(focusHeading = false) {
     return item;
   }));
   const wind = step.wind ? Math.abs(step.wind) + ' kt tailwind' : 'Calm wind';
-  $('#lesson-setup').textContent = 'C172 Skyhawk · ' + format(step.runway) + ' ft runway · ' + wind;
+  $('#lesson-setup').textContent = 'C172 Skyhawk, ' + format(step.runway) + ' ft runway, ' + wind;
   $('#lesson-back').disabled = lessonStep === 0;
   $('#lesson-next').disabled = lessonStep === lessonSteps.length - 1;
   $('#lesson-run').disabled = !options.length;
@@ -249,7 +249,7 @@ function saveLessonRun(index, flight) {
     title.textContent = label;
     const summary = runSummary.appendChild(document.createElement('dd'));
     summary.textContent = (run.liftoff ? 'Liftoff' : 'No liftoff') +
-      ' at ' + format(distance) + ' ft · ' + format(airspeed) + ' kt true airspeed · ' +
+      ' at ' + format(distance) + ' ft, ' + format(airspeed) + ' kt true airspeed, ' +
       format(groundSpeed) + ' kt ground speed';
     runs.push(runSummary);
   });
@@ -261,7 +261,9 @@ function selectAircraft() {
   const selected = options.find(({ name }) => name === aircraft.value);
   if (!selected) return;
   flap.replaceChildren(new Option('Automatic'), ...selected.flaps.map((value) => new Option(value)));
-  settings.elements.mass.value = selected.mass;
+  const mass = settings.elements.mass;
+  [mass.min, mass.max] = selected.massLimits;
+  mass.value = selected.mass;
   const sprite = sprites[selected.name];
   if (sprite) {
     spriteImage(sprite.down);

@@ -14,7 +14,6 @@ AIRCRAFT = {name: specs for group in aircraft_data.values() for name, specs in g
 METRES_PER_FOOT = 0.3048
 METRES_PER_SECOND_PER_KNOT = 0.514444
 LIMITS = {
-    'mass': (1, 1e100),
     'temperature': (-40, 55),
     'elevation': (0, 15_000),
     'wind': (-70, 70),
@@ -22,9 +21,16 @@ LIMITS = {
 }
 
 
+def mass_limits(aircraft):
+    # Educational range around the model's reference mass, in kilograms.
+    mass = aircraft['mass']
+    return mass * 4 // 5, mass * 6 // 5
+
+
 def aircraft_options():
     return [
-        {'name': name, 'mass': specs['mass'], 'flaps': list(specs['flaps'])}
+        {'name': name, 'mass': specs['mass'], 'massLimits': mass_limits(specs),
+         'flaps': list(specs['flaps'])}
         for name, specs in AIRCRAFT.items()
     ]
 
@@ -36,6 +42,11 @@ def simulation(inputs):
     if aircraft is None:
         raise ValueError('Choose an aircraft.')
 
+    minimum, maximum = mass_limits(aircraft)
+    mass = inputs.get('mass')
+    if type(mass) not in (int, float) or not minimum <= mass <= maximum:
+        raise ValueError(f'Enter a mass between {minimum:,} and {maximum:,} kg for this aircraft.')
+
     for name, (minimum, maximum) in LIMITS.items():
         value = inputs.get(name)
         if type(value) not in (int, float) or not minimum <= value <= maximum:
@@ -44,7 +55,7 @@ def simulation(inputs):
     flap = inputs.get('flap')
     arguments = (
         aircraft, inputs['elevation'] * METRES_PER_FOOT,
-        inputs['temperature'], inputs['wind'], inputs['mass'],
+        inputs['temperature'], inputs['wind'], mass,
     )
     if flap == 'Automatic':
         selected_flap, results = find_best_flap_setting(*arguments)
